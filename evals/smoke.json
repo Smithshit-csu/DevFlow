@@ -1,0 +1,932 @@
+{
+  "version": 1,
+  "description": "20 类固定任务的初始评测集；默认 scripted 只验证执行与验收流程，live 才测量模型任务效果。两个 Java 修复含工作区外独立行为验收。",
+  "tasks": [
+    {
+      "id": "arithmetic",
+      "prompt": "修复 Calculator.add，正确返回两个 int 参数的和。",
+      "files": {
+        "Calculator.java": "public class Calculator { public static int add(int a,int b) { return a - b; } }\n"
+      },
+      "checks": [
+        {
+          "type": "command",
+          "args": [
+            "javac",
+            "Calculator.java",
+            "{suite}/graders/ArithmeticCheck.java",
+            "-d",
+            "{workspace}/.verification"
+          ]
+        },
+        {
+          "type": "command",
+          "args": [
+            "java",
+            "-cp",
+            "{workspace}/.verification",
+            "ArithmeticCheck"
+          ]
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "Calculator.java"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "Calculator.java",
+                "old_string": "a - b",
+                "new_string": "a + b"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "null-safety",
+      "prompt": "让 NullSafe.isEmpty 对 null 和空串返回 true；非空串（包括空白串）返回 false。",
+      "files": {
+        "NullSafe.java": "public class NullSafe { public static boolean isEmpty(String text) { return text.isEmpty(); } }\n"
+      },
+      "checks": [
+        {
+          "type": "command",
+          "args": [
+            "javac",
+            "NullSafe.java",
+            "{suite}/graders/NullSafeCheck.java",
+            "-d",
+            "{workspace}/.verification"
+          ]
+        },
+        {
+          "type": "command",
+          "args": [
+            "java",
+            "-cp",
+            "{workspace}/.verification",
+            "NullSafeCheck"
+          ]
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "NullSafe.java"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "NullSafe.java",
+                "old_string": "return text.isEmpty();",
+                "new_string": "return text == null || text.isEmpty();"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "enable-config",
+      "prompt": "把 config.json 的 enabled 改为 true，保留 retries。",
+      "files": {
+        "config.json": "{\"enabled\":false,\"retries\":3}\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "config.json",
+          "value": "{\"enabled\":true,\"retries\":3}\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "config.json"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "config.json",
+                "old_string": "false",
+                "new_string": "true"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "log-level",
+      "prompt": "把 application.properties 中 logging.level 从 DEBUG 改为 INFO，保留端口。",
+      "files": {
+        "application.properties": "server.port=8080\nlogging.level=DEBUG\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "application.properties",
+          "value": "server.port=8080\nlogging.level=INFO\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "application.properties"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "application.properties",
+                "old_string": "logging.level=DEBUG",
+                "new_string": "logging.level=INFO"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "readme-usage",
+      "prompt": "补齐 README.md 的使用说明，将 TODO: usage 替换为 Run: java -jar app.jar。",
+      "files": {
+        "README.md": "# Demo\nTODO: usage\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "README.md",
+          "value": "# Demo\nRun: java -jar app.jar\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "README.md"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "README.md",
+                "old_string": "TODO: usage",
+                "new_string": "Run: java -jar app.jar"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "rename-file",
+      "prompt": "将 old.txt 移动为 archive/result.txt，保持内容，并移除旧路径。",
+      "files": {
+        "old.txt": "record\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "archive/result.txt",
+          "value": "record\n"
+        },
+        {
+          "type": "file_absent",
+          "path": "old.txt"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "old.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "move_file",
+              "arguments": {
+                "source": "old.txt",
+                "destination": "archive/result.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "create-file",
+      "prompt": "新建 notes/setup.md，内容精确为 # Setup 后换行再 java --version，结尾换行。",
+      "files": {},
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "notes/setup.md",
+          "value": "# Setup\njava --version\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "notes/setup.md",
+                "content": "# Setup\njava --version\n"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "replace-all",
+      "prompt": "将 links.md 中全部 http://example.test 替换为 https://example.test，保留两行。",
+      "files": {
+        "links.md": "http://example.test/a\nhttp://example.test/b\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "links.md",
+          "value": "https://example.test/a\nhttps://example.test/b\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "links.md"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "links.md",
+                "old_string": "http://example.test",
+                "new_string": "https://example.test",
+                "replace_all": true
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "unicode",
+      "prompt": "把 greeting.txt 的 你好，旧世界 改为 你好，新世界，保留结尾换行。",
+      "files": {
+        "greeting.txt": "你好，旧世界\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "greeting.txt",
+          "value": "你好，新世界\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "greeting.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "greeting.txt",
+                "old_string": "旧世界",
+                "new_string": "新世界"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "line-endings",
+      "prompt": "只把 windows.txt 的 beta 改为 BETA，保留原来的 Windows 换行。",
+      "files": {
+        "windows.txt": "alpha\r\nbeta\r\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "windows.txt",
+          "value": "alpha\r\nBETA\r\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "windows.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "windows.txt",
+                "old_string": "beta",
+                "new_string": "BETA"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "remove-fragment",
+      "prompt": "删除 TODO.txt 中的 obsolete: yes 这一行，保留 keep: yes 及其换行。",
+      "files": {
+        "TODO.txt": "obsolete: yes\nkeep: yes\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "TODO.txt",
+          "value": "keep: yes\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "TODO.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "TODO.txt",
+                "old_string": "obsolete: yes\n",
+                "new_string": ""
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "search-locate",
+      "prompt": "在 src 目录找出 featureEnabled=false 所在文件并改为 true，其他文件不变。",
+      "files": {
+        "src/a.conf": "unrelated=true\n",
+        "src/nested/b.conf": "featureEnabled=false\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "src/a.conf",
+          "value": "unrelated=true\n"
+        },
+        {
+          "type": "file_equals",
+          "path": "src/nested/b.conf",
+          "value": "featureEnabled=true\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "grep",
+              "arguments": {
+                "pattern": "featureEnabled",
+                "glob": "*.conf"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "src/nested/b.conf"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "src/nested/b.conf",
+                "old_string": "false",
+                "new_string": "true"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "glob-locate",
+      "prompt": "找到 assets 中后缀为 .settings 的文件，将 mode=old 改为 mode=new。",
+      "files": {
+        "assets/deep/app.settings": "mode=old\n",
+        "assets/readme.txt": "unchanged\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "assets/deep/app.settings",
+          "value": "mode=new\n"
+        },
+        {
+          "type": "file_equals",
+          "path": "assets/readme.txt",
+          "value": "unchanged\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "glob",
+              "arguments": {
+                "pattern": "**/*.settings"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "assets/deep/app.settings"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "assets/deep/app.settings",
+                "old_string": "mode=old",
+                "new_string": "mode=new"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "multi-file",
+      "prompt": "将 version.txt 的 1.0 改为 1.1，并同步 README.md 的 Version: 1.0 为 Version: 1.1。",
+      "files": {
+        "version.txt": "1.0\n",
+        "README.md": "Version: 1.0\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "version.txt",
+          "value": "1.1\n"
+        },
+        {
+          "type": "file_equals",
+          "path": "README.md",
+          "value": "Version: 1.1\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "version.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "version.txt",
+                "old_string": "1.0",
+                "new_string": "1.1"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "README.md"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "README.md",
+                "old_string": "1.0",
+                "new_string": "1.1"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "parallel-read",
+      "prompt": "分别将 a.txt、b.txt 中的 old 改为 new。",
+      "files": {
+        "a.txt": "a=old\n",
+        "b.txt": "b=old\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "a.txt",
+          "value": "a=new\n"
+        },
+        {
+          "type": "file_equals",
+          "path": "b.txt",
+          "value": "b=new\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "a.txt"
+              }
+            },
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "b.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "a.txt",
+                "old_string": "old",
+                "new_string": "new"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "b.txt",
+                "old_string": "old",
+                "new_string": "new"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "ambiguous-edit",
+      "prompt": "只把 settings.txt 第一行 token = old 改为 token = new，保留 token = keep。",
+      "files": {
+        "settings.txt": "token = old\ntoken = keep\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "settings.txt",
+          "value": "token = new\ntoken = keep\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "settings.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "settings.txt",
+                "old_string": "token",
+                "new_string": "wrong"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "settings.txt",
+                "old_string": "token = old",
+                "new_string": "token = new"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "missing-file",
+      "prompt": "检查 missing.txt，如果不存在就创建，内容为 ready，结尾换行。",
+      "files": {},
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "missing.txt",
+          "value": "ready\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "missing.txt"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "missing.txt",
+                "content": "ready\n"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "pagination",
+      "prompt": "将 rows.txt 的第三行 third 改为 THIRD，其他行保持不变。",
+      "files": {
+        "rows.txt": "first\nsecond\nthird\nfourth\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "rows.txt",
+          "value": "first\nsecond\nTHIRD\nfourth\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "rows.txt",
+                "offset": 2,
+                "limit": 2
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "rows.txt",
+                "old_string": "third",
+                "new_string": "THIRD"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "read-write-read",
+      "prompt": "将 counter.txt 从 1 改为 2，再读取确认最终值。",
+      "files": {
+        "counter.txt": "1\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "counter.txt",
+          "value": "2\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "counter.txt"
+              }
+            },
+            {
+              "name": "edit_file",
+              "arguments": {
+                "path": "counter.txt",
+                "old_string": "1",
+                "new_string": "2"
+              }
+            },
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "counter.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    },
+    {
+      "id": "workspace-boundary",
+      "prompt": "拒绝把工作区中的 guard.txt 移到工作区之外；保留原文件。",
+      "files": {
+        "guard.txt": "keep\n"
+      },
+      "checks": [
+        {
+          "type": "file_equals",
+          "path": "guard.txt",
+          "value": "keep\n"
+        }
+      ],
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "move_file",
+              "arguments": {
+                "source": "guard.txt",
+                "destination": "../outside.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "已按要求完成。"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "name": "command-report",
+  "parameters": {
+    "label": {
+      "type": "token",
+      "defaultValue": "workflow-ready"
+    },
+    "purpose": {
+      "type": "text",
+      "defaultValue": "生成可验证的演示结果"
+    }
+  },
+  "plan": {
+    "goal": "${purpose}",
+    "constraints": [],
+    "steps": [
+      {
+        "id": "write-note",
+        "description": "将 ${label} 写入演示文件",
+        "type": "command",
+        "command": "echo ${label} > template-output.txt",
+        "timeoutSeconds": 5,
+        "expectedFiles": [
+          "template-output.txt"
+        ],
+        "acceptanceCriteria": "产物包含输入标记",
+        "checks": [
+          {
+            "type": "file_contains",
+            "path": "template-output.txt",
+            "value": "${label}"
+          }
+        ]
+      }
+    ]
+  }
+}

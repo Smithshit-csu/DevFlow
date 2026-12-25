@@ -1,0 +1,26 @@
+name: Java checks
+on: [push, pull_request]
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B clean verify
+      - run: java -jar target/clicoding.jar --version
+      - run: java -jar target/clicoding.jar eval --suite=evals/smoke.json
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: reports-${{ matrix.os }}
+          path: |
+            target/surefire-reports/
+            target/evals/

@@ -1,0 +1,9 @@
+{
+  "hooks": [
+    {"event": "WorkflowStart", "matcher": "*", "command": "echo workflow-start", "timeout_seconds": 5},
+    {"event": "StepStart", "matcher": "write-report|verify-report", "command": "echo step-start", "timeout_seconds": 5},
+    {"event": "StepPassed", "matcher": "*", "command": "echo step-passed", "timeout_seconds": 5},
+    {"event": "StepBlocked", "matcher": "*", "command": "echo step-blocked", "timeout_seconds": 5},
+    {"event": "WorkflowEnd", "matcher": "*", "command": "echo workflow-end", "timeout_seconds": 5}
+  ]
+}

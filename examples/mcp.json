@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "demo": {
+      "command": "java",
+      "args": ["-jar", "target/clicoding.jar", "mcp-demo-server"],
+      "timeoutSeconds": 10,
+      "readOnlyTools": []
+    }
+  }
+}

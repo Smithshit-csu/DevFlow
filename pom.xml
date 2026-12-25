@@ -1,0 +1,128 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>com.clicoding</groupId>
+    <artifactId>clicoding</artifactId>
+    <version>0.1.0</version>
+    <packaging>jar</packaging>
+    <name>CliCoding</name>
+    <description>一个用 Java 从零实现的 CLI Coding Agent</description>
+
+    <properties>
+        <maven.compiler.release>21</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+        <!-- 统一管理依赖版本，避免版本散落各处 -->
+        <jackson.version>2.17.1</jackson.version>
+        <jline.version>3.26.3</jline.version>
+        <junit.version>5.10.2</junit.version>
+    </properties>
+
+    <dependencies>
+        <!-- JSON 序列化：用于组装请求体、解析响应 -->
+        <dependency>
+            <groupId>com.fasterxml.jackson.core</groupId>
+            <artifactId>jackson-databind</artifactId>
+            <version>${jackson.version}</version>
+        </dependency>
+
+        <!-- 终端交互：行编辑、历史、补全、ANSI 色彩 -->
+        <dependency>
+            <groupId>org.jline</groupId>
+            <artifactId>jline</artifactId>
+            <version>${jline.version}</version>
+        </dependency>
+
+        <!-- 测试 -->
+        <dependency>
+            <groupId>org.junit.jupiter</groupId>
+            <artifactId>junit-jupiter</artifactId>
+            <version>${junit.version}</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <finalName>clicoding</finalName>
+        <plugins>
+            <!--
+              必须显式锁定编译器插件版本！
+              Maven 自带的默认版本（3.1）太老，不认识 maven.compiler.release 属性，
+              会退化成 source/target=1.5 然后报"不再支持源选项 5"。
+              锁定插件版本也是 Maven 的最佳实践：避免构建结果随环境漂移（可重现构建）。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <version>3.13.0</version>
+            </plugin>
+
+            <!-- 测试插件同样要锁版本，老版本不认 JUnit 5 -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.2.5</version>
+            </plugin>
+
+            <!-- 允许 mvn exec:java 直接运行主类，开发期无需打包 -->
+            <plugin>
+                <groupId>org.codehaus.mojo</groupId>
+                <artifactId>exec-maven-plugin</artifactId>
+                <version>3.2.0</version>
+                <configuration>
+                    <mainClass>com.clicoding.Main</mainClass>
+                </configuration>
+            </plugin>
+
+            <!--
+              打成可直接 java -jar 运行的 fat jar（里程碑 M5）。
+              不用 assembly 而用 shade：shade 在字节码层合并依赖，
+              还能顺手处理 Manifest 与 META-INF/services 合并这两个 fat jar 的坑。
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-shade-plugin</artifactId>
+                <version>3.5.3</version>
+                <executions>
+                    <execution>
+                        <phase>package</phase>
+                        <goals>
+                            <goal>shade</goal>
+                        </goals>
+                        <configuration>
+                            <transformers>
+                                <!-- 写入 Main-Class，java -jar 才知道入口 -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ManifestResourceTransformer">
+                                    <mainClass>com.clicoding.Main</mainClass>
+                                </transformer>
+                                <!--
+                                  JLine 用 ServiceLoader 加载终端 Provider。
+                                  不合并 META-INF/services 的话，多个依赖各自的服务描述会互相覆盖，
+                                  运行期才抛 ServiceConfigurationError —— 调试起来非常隐蔽。
+                                -->
+                                <transformer implementation="org.apache.maven.plugins.shade.resource.ServicesResourceTransformer"/>
+                            </transformers>
+                            <filters>
+                                <filter>
+                                    <!--
+                                      依赖 jar 可能带签名文件（*.SF/*.DSA/*.RSA）。
+                                      合并进 fat jar 后签名不再匹配，JVM 会抛 SecurityException。
+                                      本项目不验证依赖签名，直接丢掉这些残留即可。
+                                    -->
+                                    <artifact>*:*</artifact>
+                                    <excludes>
+                                        <exclude>META-INF/*.SF</exclude>
+                                        <exclude>META-INF/*.DSA</exclude>
+                                        <exclude>META-INF/*.RSA</exclude>
+                                    </excludes>
+                                </filter>
+                            </filters>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

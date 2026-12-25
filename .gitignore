@@ -1,0 +1,29 @@
+# 构建产物
+target/
+*.class
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# 本地配置（含 API Key，绝不能提交！）
+.clicoding/
+config.json
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 临时日志（如调试时重定向的 mvn 输出）
+*.log
+
+# Temporary files and sensitive local configuration
+tmp/
+dependency-reduced-pom.xml
+.env
+.env.*
+!.env.example
+*.pem
+*.key

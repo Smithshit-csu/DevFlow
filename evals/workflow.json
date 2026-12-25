@@ -1,0 +1,799 @@
+{
+  "version": 1,
+  "tasks": [
+    {
+      "id": "mixed-role-skill",
+      "plan": {
+        "goal": "mixed-role-skill",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "code",
+            "description": "Complete code",
+            "dependsOn": [],
+            "expectedFiles": [
+              "report.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "report.txt",
+                "value": "review-ready"
+              }
+            ],
+            "role": "coder",
+            "skills": [
+              "workflow-style"
+            ]
+          },
+          {
+            "id": "test",
+            "description": "Complete test",
+            "dependsOn": [
+              "code"
+            ],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "echo command-ok > command.txt",
+            "timeoutSeconds": 5
+          },
+          {
+            "id": "review",
+            "description": "Complete review",
+            "dependsOn": [
+              "test"
+            ],
+            "expectedFiles": [
+              "report.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "report.txt",
+                "value": "review-ready"
+              }
+            ],
+            "role": "reviewer"
+          }
+        ]
+      },
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "report.txt",
+                "content": "review-ready"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Completed"
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "report.txt"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Reviewed"
+        }
+      ],
+      "expected": {
+        "status": "COMPLETED",
+        "steps": {
+          "code": {
+            "status": "PASSED",
+            "attempts": 1
+          },
+          "test": {
+            "status": "PASSED",
+            "attempts": 1
+          },
+          "review": {
+            "status": "PASSED",
+            "attempts": 1
+          }
+        }
+      },
+      "assertions": [
+        {
+          "type": "equals",
+          "path": "report.txt",
+          "value": "review-ready"
+        },
+        {
+          "type": "contains",
+          "path": "command.txt",
+          "value": "command-ok"
+        }
+      ],
+      "files": {
+        ".clicoding/skills/workflow-style.md": "---\nname: workflow-style\ndescription: fixed fixture\n---\nReturn checkable evidence."
+      }
+    },
+    {
+      "id": "verification-repair",
+      "plan": {
+        "goal": "verification-repair",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "fix",
+            "description": "Complete fix",
+            "dependsOn": [],
+            "expectedFiles": [
+              "report.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "report.txt",
+                "value": "ready"
+              }
+            ]
+          }
+        ]
+      },
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "report.txt",
+                "content": "wrong"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Completed"
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "report.txt",
+                "content": "ready"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Completed"
+        }
+      ],
+      "expected": {
+        "status": "COMPLETED",
+        "steps": {
+          "fix": {
+            "status": "PASSED",
+            "attempts": 2
+          }
+        }
+      },
+      "assertions": [
+        {
+          "type": "equals",
+          "path": "report.txt",
+          "value": "ready"
+        }
+      ]
+    },
+    {
+      "id": "start-hook-blocks",
+      "plan": {
+        "goal": "start-hook-blocks",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "gate",
+            "description": "Complete gate",
+            "dependsOn": [],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "echo command-ok > command.txt",
+            "timeoutSeconds": 5
+          },
+          {
+            "id": "later",
+            "description": "Complete later",
+            "dependsOn": [
+              "gate"
+            ],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "echo command-ok > command.txt",
+            "timeoutSeconds": 5
+          }
+        ]
+      },
+      "script": [
+        {
+          "content": "unused"
+        }
+      ],
+      "expected": {
+        "status": "BLOCKED",
+        "steps": {
+          "gate": {
+            "status": "BLOCKED",
+            "attempts": 0
+          },
+          "later": {
+            "status": "PENDING",
+            "attempts": 0
+          }
+        }
+      },
+      "assertions": [
+        {
+          "type": "not_exists",
+          "path": "command.txt"
+        }
+      ],
+      "hooks": [
+        {
+          "event": "StepStart",
+          "matcher": "gate",
+          "command": "exit 2"
+        }
+      ]
+    },
+    {
+      "id": "command-readonly",
+      "plan": {
+        "goal": "command-readonly",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "denied",
+            "description": "Complete denied",
+            "dependsOn": [],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "echo command-ok > command.txt",
+            "timeoutSeconds": 5
+          }
+        ]
+      },
+      "script": [
+        {
+          "content": "unused"
+        }
+      ],
+      "expected": {
+        "status": "BLOCKED",
+        "steps": {
+          "denied": {
+            "status": "BLOCKED",
+            "attempts": 1
+          }
+        }
+      },
+      "assertions": [
+        {
+          "type": "not_exists",
+          "path": "command.txt"
+        }
+      ],
+      "permission": "read-only"
+    },
+    {
+      "id": "command-exit-code",
+      "plan": {
+        "goal": "command-exit-code",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "bad",
+            "description": "Complete bad",
+            "dependsOn": [],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "exit 7",
+            "timeoutSeconds": 5
+          }
+        ]
+      },
+      "script": [
+        {
+          "content": "unused"
+        }
+      ],
+      "expected": {
+        "status": "BLOCKED"
+      },
+      "assertions": [
+        {
+          "type": "equals",
+          "path": "command.txt",
+          "value": "command-ok"
+        }
+      ],
+      "files": {
+        "command.txt": "command-ok"
+      }
+    },
+    {
+      "id": "resume-skips-passed",
+      "plan": {
+        "goal": "resume-skips-passed",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "base",
+            "description": "Complete base",
+            "dependsOn": [],
+            "expectedFiles": [
+              "base.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "base.txt",
+                "value": "base"
+              }
+            ]
+          },
+          {
+            "id": "retry",
+            "description": "Complete retry",
+            "dependsOn": [
+              "base"
+            ],
+            "expectedFiles": [
+              "report.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "report.txt",
+                "value": "ready"
+              }
+            ]
+          }
+        ]
+      },
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "base.txt",
+                "content": "base"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Completed"
+        },
+        {
+          "content": "not yet"
+        },
+        {
+          "content": "not yet"
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "report.txt",
+                "content": "ready"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Completed"
+        }
+      ],
+      "expected": {
+        "status": "COMPLETED",
+        "steps": {
+          "base": {
+            "status": "PASSED",
+            "attempts": 1
+          },
+          "retry": {
+            "status": "PASSED",
+            "attempts": 3
+          }
+        }
+      },
+      "assertions": [
+        {
+          "type": "equals",
+          "path": "base.txt",
+          "value": "base"
+        },
+        {
+          "type": "equals",
+          "path": "report.txt",
+          "value": "ready"
+        }
+      ],
+      "resumeAndRetry": "retry"
+    },
+    {
+      "id": "readonly-role",
+      "plan": {
+        "goal": "readonly-role",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "review",
+            "description": "Complete review",
+            "dependsOn": [],
+            "expectedFiles": [
+              "report.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "report.txt",
+                "value": "ready"
+              }
+            ],
+            "role": "reviewer"
+          }
+        ]
+      },
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "write_file",
+              "arguments": {
+                "path": "unwanted.txt",
+                "content": "bad"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Review finished"
+        }
+      ],
+      "expected": {
+        "status": "COMPLETED"
+      },
+      "assertions": [
+        {
+          "type": "not_exists",
+          "path": "unwanted.txt"
+        },
+        {
+          "type": "equals",
+          "path": "report.txt",
+          "value": "ready"
+        }
+      ],
+      "files": {
+        "report.txt": "ready"
+      }
+    },
+    {
+      "id": "post-hook-no-rollback",
+      "plan": {
+        "goal": "post-hook-no-rollback",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "done",
+            "description": "Complete done",
+            "dependsOn": [],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "echo command-ok > command.txt",
+            "timeoutSeconds": 5
+          }
+        ]
+      },
+      "script": [
+        {
+          "content": "unused"
+        }
+      ],
+      "expected": {
+        "status": "COMPLETED"
+      },
+      "assertions": [
+        {
+          "type": "contains",
+          "path": "command.txt",
+          "value": "command-ok"
+        }
+      ],
+      "hooks": [
+        {
+          "event": "StepPassed",
+          "command": "exit 2"
+        }
+      ]
+    },
+    {
+      "id": "command-timeout",
+      "plan": {
+        "goal": "command-timeout",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "timeout",
+            "description": "Complete timeout",
+            "dependsOn": [],
+            "expectedFiles": [
+              "command.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "command.txt",
+                "value": "command-ok"
+              }
+            ],
+            "type": "command",
+            "command": "java Wait.java",
+            "timeoutSeconds": 1
+          }
+        ]
+      },
+      "script": [
+        {
+          "content": "unused"
+        }
+      ],
+      "expected": {
+        "status": "BLOCKED"
+      },
+      "assertions": [
+        {
+          "type": "not_exists",
+          "path": "command.txt"
+        }
+      ],
+      "files": {
+        "Wait.java": "class Wait { public static void main(String[] a) throws Exception { Thread.sleep(20000); } }"
+      }
+    },
+    {
+      "id": "sub-agent-budget",
+      "plan": {
+        "goal": "sub-agent-budget",
+        "constraints": [],
+        "steps": [
+          {
+            "id": "delegate",
+            "description": "Complete delegate",
+            "dependsOn": [],
+            "expectedFiles": [
+              "report.txt"
+            ],
+            "acceptanceCriteria": "Verify the expected result",
+            "checks": [
+              {
+                "type": "file_contains",
+                "path": "report.txt",
+                "value": "ready"
+              }
+            ]
+          }
+        ]
+      },
+      "script": [
+        {
+          "toolCalls": [
+            {
+              "name": "task",
+              "arguments": {
+                "description": "read focused files",
+                "prompt": "Read the files and return findings",
+                "mode": "read-only"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source0"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source1"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source2"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source3"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source4"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source5"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source6"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source7"
+              }
+            }
+          ]
+        },
+        {
+          "toolCalls": [
+            {
+              "name": "read_file",
+              "arguments": {
+                "path": "source8"
+              }
+            }
+          ]
+        },
+        {
+          "content": "Child finished"
+        },
+        {
+          "content": "Main completed",
+          "expectToolContains": "Child finished"
+        }
+      ],
+      "expected": {
+        "status": "COMPLETED"
+      },
+      "assertions": [
+        {
+          "type": "equals",
+          "path": "report.txt",
+          "value": "ready"
+        }
+      ],
+      "files": {
+        "report.txt": "ready",
+        "source0": "evidence 0",
+        "source1": "evidence 1",
+        "source2": "evidence 2",
+        "source3": "evidence 3",
+        "source4": "evidence 4",
+        "source5": "evidence 5",
+        "source6": "evidence 6",
+        "source7": "evidence 7",
+        "source8": "evidence 8"
+      },
+      "subAgentMaxRounds": 12,
+      "requireScriptConsumed": true
+    }
+  ]
+}

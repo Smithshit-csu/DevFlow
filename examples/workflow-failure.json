@@ -1,0 +1,22 @@
+{
+  "goal": "验证验收失败会阻塞后续步骤",
+  "constraints": ["第一步只回复准备完成，不修改文件；验收失败时也不要修改文件"],
+  "steps": [
+    {
+      "id": "fail-check",
+      "description": "只回复准备完成。此步骤用于验证固定的失败命令，不需要修改任何文件",
+      "dependsOn": [],
+      "expectedFiles": [],
+      "acceptanceCriteria": "验收命令必须以 0 退出；该示例刻意返回 7，应阻塞",
+      "checks": [{"type": "command", "command": "exit 7", "timeoutSeconds": 5}]
+    },
+    {
+      "id": "must-wait",
+      "description": "创建 workflow-demo/should-not-run.txt，写入 unexpected",
+      "dependsOn": ["fail-check"],
+      "expectedFiles": ["workflow-demo/should-not-run.txt"],
+      "acceptanceCriteria": "依赖失败时本步必须保持等待，不应运行",
+      "checks": [{"type": "file_exists", "path": "workflow-demo/should-not-run.txt"}]
+    }
+  ]
+}

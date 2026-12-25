@@ -1,0 +1,25 @@
+{
+  "goal": "演示两步工作流：创建说明文件，再生成使用说明",
+  "constraints": ["只修改 workflow-demo 目录中的文件", "保持其他项目文件不变"],
+  "steps": [
+    {
+      "id": "create-note",
+      "description": "创建 workflow-demo/note.txt，写入 workflow-ready",
+      "dependsOn": [],
+      "expectedFiles": ["workflow-demo/note.txt"],
+      "acceptanceCriteria": "说明文件存在并包含 workflow-ready",
+      "checks": [{"type": "file_contains", "path": "workflow-demo/note.txt", "value": "workflow-ready"}]
+    },
+    {
+      "id": "write-guide",
+      "description": "读取 note.txt，然后创建 workflow-demo/README.md，说明演示结果，包含 workflow-ready 和 note.txt",
+      "dependsOn": ["create-note"],
+      "expectedFiles": ["workflow-demo/README.md"],
+      "acceptanceCriteria": "使用说明包含演示标记与对应文件名",
+      "checks": [
+        {"type": "file_contains", "path": "workflow-demo/README.md", "value": "workflow-ready"},
+        {"type": "file_contains", "path": "workflow-demo/README.md", "value": "note.txt"}
+      ]
+    }
+  ]
+}

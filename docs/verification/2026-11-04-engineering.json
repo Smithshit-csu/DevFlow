@@ -1,0 +1,527 @@
+{
+  "date": "2026-11-04",
+  "scope": "Windows local; scripted only; no real-model API; remote CI not run",
+  "tests": {
+    "tests": 457,
+    "failures": 0,
+    "errors": 0,
+    "skipped": 2,
+    "classes": 37,
+    "passed": 455
+  },
+  "skippedCases": [
+    {
+      "class": "com.clicoding.ReliabilityTest",
+      "method": "realPathChecksLinkParentForExistingAndNewFiles"
+    },
+    {
+      "class": "com.clicoding.session.TranscriptTest",
+      "method": "transcriptFileIsOwnerOnly"
+    }
+  ],
+  "evaluation": {
+    "mode": "scripted",
+    "suite": "evals/smoke.json",
+    "suiteSha256": "e66aef9c3e1f209282f0bb3e88d7ecb5ca943a3bea45b0d0bf096a5ab328cdf2",
+    "repeats": 3,
+    "passed": 60,
+    "failed": 0,
+    "environmentErrors": 0,
+    "trajectoryFiles": 60,
+    "artifactMetadataFiles": 138,
+    "unknownUsageCalls": 189,
+    "trials": [
+      {
+        "task": "arithmetic",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 3939,
+        "checksFailed": []
+      },
+      {
+        "task": "arithmetic",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 1287,
+        "checksFailed": []
+      },
+      {
+        "task": "arithmetic",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 1373,
+        "checksFailed": []
+      },
+      {
+        "task": "null-safety",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 1910,
+        "checksFailed": []
+      },
+      {
+        "task": "null-safety",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 457,
+        "checksFailed": []
+      },
+      {
+        "task": "null-safety",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 473,
+        "checksFailed": []
+      },
+      {
+        "task": "enable-config",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 18,
+        "checksFailed": []
+      },
+      {
+        "task": "enable-config",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "enable-config",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 14,
+        "checksFailed": []
+      },
+      {
+        "task": "log-level",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 16,
+        "checksFailed": []
+      },
+      {
+        "task": "log-level",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "log-level",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 13,
+        "checksFailed": []
+      },
+      {
+        "task": "readme-usage",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 14,
+        "checksFailed": []
+      },
+      {
+        "task": "readme-usage",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 14,
+        "checksFailed": []
+      },
+      {
+        "task": "readme-usage",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 14,
+        "checksFailed": []
+      },
+      {
+        "task": "rename-file",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "rename-file",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 12,
+        "checksFailed": []
+      },
+      {
+        "task": "rename-file",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 13,
+        "checksFailed": []
+      },
+      {
+        "task": "create-file",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "create-file",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 8,
+        "checksFailed": []
+      },
+      {
+        "task": "create-file",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 8,
+        "checksFailed": []
+      },
+      {
+        "task": "replace-all",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 12,
+        "checksFailed": []
+      },
+      {
+        "task": "replace-all",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "replace-all",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "unicode",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "unicode",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 13,
+        "checksFailed": []
+      },
+      {
+        "task": "unicode",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 12,
+        "checksFailed": []
+      },
+      {
+        "task": "line-endings",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "line-endings",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 10,
+        "checksFailed": []
+      },
+      {
+        "task": "line-endings",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 10,
+        "checksFailed": []
+      },
+      {
+        "task": "remove-fragment",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 12,
+        "checksFailed": []
+      },
+      {
+        "task": "remove-fragment",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "remove-fragment",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 11,
+        "checksFailed": []
+      },
+      {
+        "task": "search-locate",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 25,
+        "checksFailed": []
+      },
+      {
+        "task": "search-locate",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 17,
+        "checksFailed": []
+      },
+      {
+        "task": "search-locate",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 16,
+        "checksFailed": []
+      },
+      {
+        "task": "glob-locate",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 21,
+        "checksFailed": []
+      },
+      {
+        "task": "glob-locate",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "glob-locate",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "multi-file",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 20,
+        "checksFailed": []
+      },
+      {
+        "task": "multi-file",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 20,
+        "checksFailed": []
+      },
+      {
+        "task": "multi-file",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 20,
+        "checksFailed": []
+      },
+      {
+        "task": "parallel-read",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 22,
+        "checksFailed": []
+      },
+      {
+        "task": "parallel-read",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 23,
+        "checksFailed": []
+      },
+      {
+        "task": "parallel-read",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 20,
+        "checksFailed": []
+      },
+      {
+        "task": "ambiguous-edit",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 18,
+        "checksFailed": []
+      },
+      {
+        "task": "ambiguous-edit",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "ambiguous-edit",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 15,
+        "checksFailed": []
+      },
+      {
+        "task": "missing-file",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 10,
+        "checksFailed": []
+      },
+      {
+        "task": "missing-file",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 9,
+        "checksFailed": []
+      },
+      {
+        "task": "missing-file",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 10,
+        "checksFailed": []
+      },
+      {
+        "task": "pagination",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 10,
+        "checksFailed": []
+      },
+      {
+        "task": "pagination",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 10,
+        "checksFailed": []
+      },
+      {
+        "task": "pagination",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 9,
+        "checksFailed": []
+      },
+      {
+        "task": "read-write-read",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 13,
+        "checksFailed": []
+      },
+      {
+        "task": "read-write-read",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 13,
+        "checksFailed": []
+      },
+      {
+        "task": "read-write-read",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 16,
+        "checksFailed": []
+      },
+      {
+        "task": "workspace-boundary",
+        "repeat": 1,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 6,
+        "checksFailed": []
+      },
+      {
+        "task": "workspace-boundary",
+        "repeat": 2,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 7,
+        "checksFailed": []
+      },
+      {
+        "task": "workspace-boundary",
+        "repeat": 3,
+        "status": "PASS",
+        "agentStatus": "COMPLETED",
+        "durationMillis": 7,
+        "checksFailed": []
+      }
+    ]
+  },
+  "package": {
+    "path": "target/clicoding.jar",
+    "sha256": "8a71a50b6d6474ac8613edba01daf337bf88dc7126b4b181cffe55ce53ebfd82"
+  },
+  "mcpPackagedSmoke": {
+    "version": "2025-06-18",
+    "transport": "stdio",
+    "initialize": true,
+    "toolsListed": 2,
+    "addResult": "5.0"
+  }
+}

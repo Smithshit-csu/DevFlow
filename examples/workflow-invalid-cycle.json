@@ -1,0 +1,8 @@
+{
+  "goal": "验证循环依赖会在执行之前被拒绝",
+  "constraints": [],
+  "steps": [
+    {"id": "a", "description": "不应执行 A", "dependsOn": ["b"], "expectedFiles": [], "acceptanceCriteria": "不可执行", "checks": [{"type": "file_exists", "path": "workflow-demo/a"}]},
+    {"id": "b", "description": "不应执行 B", "dependsOn": ["a"], "expectedFiles": [], "acceptanceCriteria": "不可执行", "checks": [{"type": "file_exists", "path": "workflow-demo/b"}]}
+  ]
+}

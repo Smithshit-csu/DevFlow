@@ -1,0 +1,34 @@
+{
+  "goal": "调查工具模块，生成可核对的报告，再独立验证并只读审查",
+  "constraints": ["只修改 workflow-demo/report.md", "区分真实代码证据与推论"],
+  "steps": [
+    {
+      "id": "research", "type": "agent", "role": "researcher", "maxRounds": 15,
+      "description": "阅读工具注册和执行相关代码，输出关键文件与实现线索，不修改文件",
+      "dependsOn": [], "expectedFiles": [],
+      "acceptanceCriteria": "给出调查结论及代码路径；机器检查仅确认调查入口文件存在，结论仍需人工审阅",
+      "checks": [{"type": "file_exists", "path": "src/main/java/com/clicoding/tool/ToolRegistry.java"}]
+    },
+    {
+      "id": "write-report", "type": "agent", "role": "coder", "skills": ["workflow-report"],
+      "description": "根据调查结论和实际代码生成 workflow-demo/report.md，包含 review-ready、工具注册、权限和结果回传的说明",
+      "dependsOn": ["research"], "expectedFiles": ["workflow-demo/report.md"],
+      "acceptanceCriteria": "报告引用真实文件并包含演示标记",
+      "checks": [{"type": "file_contains", "path": "workflow-demo/report.md", "value": "review-ready"}]
+    },
+    {
+      "id": "verify-report", "type": "command", "command": "java examples/VerifyWorkflowReport.java", "timeoutSeconds": 30,
+      "description": "运行独立 Java 校验程序检查报告产物，不请求模型",
+      "dependsOn": ["write-report"], "expectedFiles": [],
+      "acceptanceCriteria": "校验程序退出码为 0，报告包含演示标记",
+      "checks": [{"type": "file_contains", "path": "workflow-demo/report.md", "value": "review-ready"}]
+    },
+    {
+      "id": "review", "type": "agent", "role": "reviewer", "maxRounds": 15,
+      "description": "只读审查报告中的代码路径和结论，指出遗漏与错误，不修改报告",
+      "dependsOn": ["verify-report"], "expectedFiles": [],
+      "acceptanceCriteria": "返回审查意见，报告保留；机器检查不代替语义正确性判断",
+      "checks": [{"type": "file_contains", "path": "workflow-demo/report.md", "value": "review-ready"}]
+    }
+  ]
+}
