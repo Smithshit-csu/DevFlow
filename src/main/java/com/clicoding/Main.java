@@ -23,10 +23,14 @@ import com.clicoding.cli.command.SkillsCommand;
 import com.clicoding.cli.command.ToolsCommand;
 import com.clicoding.config.AppConfig;
 import com.clicoding.config.ConfigLoader;
+import com.clicoding.config.LaunchOptions;
 import com.clicoding.hook.HookLoader;
 import com.clicoding.hook.HookRunner;
 import com.clicoding.llm.LlmProvider;
 import com.clicoding.llm.openai.OpenAiCompatibleProvider;
+import com.clicoding.os.CommandExecutor;
+import com.clicoding.os.DockerSandbox;
+import com.clicoding.os.RecoverableCommands;
 import com.clicoding.prompt.ProjectInstructions;
 import com.clicoding.prompt.SystemPrompt;
 import com.clicoding.prompt.SystemPromptBuilder;
@@ -89,6 +93,19 @@ public final class Main {
         }
 
         AppConfig config = ConfigLoader.load(args);
+        LaunchOptions launch = new LaunchOptions(args);
+        CommandExecutor shellCommands;
+        try {
+            shellCommands = switch (launch.get("sandbox", "docker")) {
+                case "docker" -> new DockerSandbox(launch.get("sandbox-image", DockerSandbox.DEFAULT_IMAGE));
+                case "host" -> CommandExecutor.HOST;
+                default -> throw new IllegalArgumentException("--sandbox 只接受 docker 或 host");
+            };
+        } catch (IllegalArgumentException e) {
+            System.err.println("[错误] " + e.getMessage());
+            System.exit(1);
+            return;
+        }
 
         // 【配置校验放在最早期】拼错的安全配置不该等到别的地方才被发现，
         // 更不该因为后面某个检查先失败就永远看不到
@@ -117,6 +134,29 @@ public final class Main {
             System.err.println("[提示] 已忽略 --resume：--no-session 表示本次不读写任何会话记录");
         }
 
+        Workspace workspace = Workspace.currentDirectory();
+        if (shellCommands instanceof DockerSandbox docker) {
+            try {
+                var recoverable = new RecoverableCommands(workspace.root(),
+                        RecoverableCommands.defaultStore(workspace.root()), docker);
+                recoverable.recover();
+                if (launch.get("rollback") != null) {
+                    recoverable.rollback(launch.get("rollback"));
+                    System.out.println("[恢复] 文件已回滚到快照 " + launch.get("rollback"));
+                    return;
+                }
+                shellCommands = recoverable;
+            } catch (IOException | InterruptedException e) {
+                if (e instanceof InterruptedException) Thread.currentThread().interrupt();
+                System.err.println("[错误] 安全恢复未完成，启动已停止：" + e.getMessage());
+                System.exit(1);
+                return;
+            }
+        } else if (launch.get("rollback") != null) {
+            System.err.println("[错误] 文件快照回滚需要 --sandbox=docker");
+            return;
+        }
+
         // API Key 是唯一无法给默认值的配置，缺失时给出明确的引导而不是抛异常堆栈
         if (!config.hasApiKey()) {
             printMissingApiKey();
@@ -128,7 +168,7 @@ public final class Main {
         //
         // 所有文件工具共享同一个 Workspace，保证它们对"同一个路径字符串指向哪里"
         // 有完全一致的理解。否则会出现"read 读的是 A，edit 改的是 B"这种问题
-        Workspace workspace = Workspace.currentDirectory();
+        System.err.println("[提示] 命令执行环境：" + shellCommands.environment());
 
         // 权限系统。它挂在 ToolRegistry 上，而不是界面上 ——
         // 因为 ToolRegistry.execute() 是所有工具执行的必经之路，
@@ -143,7 +183,6 @@ public final class Main {
         // 装载问题（坏文件、坏条目）只警告并跳过：hooks.json 是附加能力，
         // 一条写坏不该让整个程序起不来 —— 但必须【说出来】，
         // 否则"我写了 hook 怎么没生效"会成为一桩悬案
-        com.clicoding.config.LaunchOptions launch = new com.clicoding.config.LaunchOptions(args);
         HookLoader.Loaded hooks = HookLoader.loadTrusted(workspace.root(),
                 launch.get("trust-project-hooks"), launch.enabled("no-hooks"));
         for (String problem : hooks.problems()) {
@@ -166,7 +205,7 @@ public final class Main {
         tools.register(new EditFileTool(workspace));
         tools.register(new MoveFileTool(workspace));
         // 执行
-        tools.register(new BashTool(workspace));
+        tools.register(new BashTool(workspace, shellCommands));
         tools.register(new com.clicoding.tool.impl.ArtifactTool(false));
         tools.register(new com.clicoding.tool.impl.ArtifactTool(true));
         com.clicoding.mcp.McpManager mcp = new com.clicoding.mcp.McpManager();
@@ -323,12 +362,14 @@ public final class Main {
         com.clicoding.workflow.WorkflowStore workflows = new com.clicoding.workflow.WorkflowStore(
                 store == null ? null : store.projectDir().resolve("workflows"), workspace);
         com.clicoding.workflow.PlanGenerator planner = new com.clicoding.workflow.PlanGenerator(
-                provider, workspace, ModelLimits.contextWindow(config.model()), config.planMaxRounds(), memory::contextFor);
+                provider, workspace, ModelLimits.contextWindow(config.model()), config.planMaxRounds(),
+                memory::contextFor, shellCommands);
         com.clicoding.workflow.WorkflowEngine workflowEngine = new com.clicoding.workflow.WorkflowEngine(workflows,
                 new com.clicoding.workflow.MixedStepExecutor(workspace, tools,
                     new com.clicoding.workflow.AgentStepExecutor(provider, tools, config.stream(),
-                        ModelLimits.contextWindow(config.model()), compressor, config.maxRounds(), skills::resolveBodies, memory::contextFor)),
-                new com.clicoding.workflow.WorkflowVerifier(workspace, permissions, hookRunner), hookRunner);
+                        ModelLimits.contextWindow(config.model()), compressor, config.maxRounds(), skills::resolveBodies, memory::contextFor),
+                    shellCommands),
+                new com.clicoding.workflow.WorkflowVerifier(workspace, permissions, hookRunner, shellCommands), hookRunner);
         com.clicoding.workflow.WorkflowService workflowService = new com.clicoding.workflow.WorkflowService(
                 workspace, workflows, planner, workflowEngine);
         for (String command : java.util.List.of("/plan", "/execute", "/workflow"))
@@ -428,6 +469,9 @@ public final class Main {
                                      上下文接近窗口上限时自动触发，也可用 /compact 手动压
                   --resume[=ID]      恢复历史会话。省略 ID 时列出本项目的历史让你挑
                   --no-hooks         禁用用户与项目 Hook
+                  --sandbox=MODE     命令执行环境，默认 docker。host 显式使用宿主机 Shell
+                  --sandbox-image=IMAGE  Docker 沙箱使用的本地 Linux 镜像，默认 eclipse-temurin:21-jdk
+                  --rollback=ID      回滚已提交命令快照后退出（检查后续编辑冲突）
                   --no-trace         不保存运行追踪（--no-session 时也不保存）
                   --no-memory        禁用跨对话项目记忆的读写和自动检索
                   --mcp-config=PATH  显式启动配置中的本地 MCP Server（stdio / 2025-06-18）

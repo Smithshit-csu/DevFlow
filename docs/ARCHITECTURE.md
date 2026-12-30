@@ -1,5 +1,9 @@
 # CliCoding 架构与运行流程
 
+文件恢复由 os 层的 `RecoverableCommands` 包装 Docker 执行器，Main 将同一个包装器注入 Shell、工作流步骤和验收命令。每次命令在独立工作区副本中运行，成功后以内容摘要和权限核验基线，再把差异逐文件原子应用。PREPARING、RUNNING、APPLYING、COMMITTED、ROLLING_BACK 等状态通过强制落盘与原子替换保存。启动先持有项目文件锁，再清理精确挂载原工作区或其快照的沙箱容器，随后恢复中断事务。手动回滚与恢复都会检查冲突，避免覆盖后续编辑。容量与支持范围见 README 的命令沙箱说明。
+
+Docker 命令沙箱由 Main 组装，把同一个 `CommandExecutor` 注入 BashTool、MixedStepExecutor 和 WorkflowVerifier。ToolRegistry 完成 Hook 和权限裁决后才进入执行后端。三个入口共用限时进程与输出处理，Docker 后端额外管理容器创建、启动和清理。容器禁网，只绑定工作区，阶段之间通过工作区文件交换结果。交互 CLI 默认使用 Docker，评测与已有嵌入入口使用宿主机 Shell。配置见 [命令沙箱](../README.md#命令沙箱)。
+
 2026-12-16 长时记忆：新增 memory 基础设施包（MemoryEntry / MemoryStore / MemorySearch / MemoryService），由 Main 按项目目录组装。MemoryCommand 和 search_memory/save_memory 分别提供用户及模型入口。AgentLoop 通过注入的 Function 查询参考，Conversation 独立参考层参与预算但不直接写入消息日志；Plan、工作流和子 Agent 使用相同来源，独立评测默认不注入。存储使用有界 JSON 快照、文件锁、修订检查和原子替换，关闭模式不读写持久化记忆。详见 [LONG-TERM-MEMORY.md](LONG-TERM-MEMORY.md)。
 
 2026-12-16 能力整合：PlanSpec.Step 增加 type/role/mode/skills/maxRounds/command/timeoutSeconds，旧构造和 JSON 默认 Agent/general。AgentStepExecutor 按内置角色收窄工具注册表并确定性注入技能，MixedStepExecutor 将命令步骤分派到局部 workflow_command 工具，仍走原有权限与 Hook。WorkflowEngine 发出开始/步骤/结束事件；HookScope 使工具和子 Agent 继承 workflow_id/step_id，并保持工具 matcher 的语义。WorkflowTemplate 只在 JSON 值内替换，命令参数限制为 token，展开后再校验。workflow-eval 独立运行隔离工作流，并将外部断言符合率与实际完成率分别报告。Main 注入独立子 Agent 预算和上述协作依赖。详见 [整合说明](WORKFLOW-INTEGRATION.md)。

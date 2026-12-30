@@ -11,6 +11,7 @@
 | 核心循环 | ReAct 循环（用户 → 上下文 → LLM → 工具 → 回喂 → 直到模型不再要工具） |
 | 内置工具（默认 14） | 文件与搜索、Shell、skill、task、历史输出检索，以及 `search_memory` / `save_memory`；关闭记忆时保留原 12 个 |
 | 权限系统 | ask / auto / read-only 三模式；只读免审、写操作逐次确认；**路径越界单独把关**；失败方向倒向安全 |
+| 命令沙箱 | 普通 Shell、工作流命令步骤和命令验收共用 Docker 后端，保留审批和超时，禁网且只共享工作区 |
 | 会话持久化 | JSONL transcript、崩溃恢复、`/sessions` 列表、`/resume`、`--no-session`、`/sessions --clean` |
 | 上下文工程 | 完整请求预算估算、输出瘦身、摘要降级、工具调用配对保护、历史快照按需检索 |
 | 长时记忆 | 项目级跨对话知识库、中英文检索、预算内自动参考、修订冲突检查、更新与遗忘、--no-memory |
@@ -59,6 +60,28 @@ java -Dstdout.encoding=UTF-8 -Dstderr.encoding=UTF-8 -jar target/clicoding.jar
 > **Windows 注意**：不要在 cmd 里裸跑 `mvn exec:java` —— Maven JVM 输出 UTF-8，
 > 而 cmd 默认 GBK(936)，中文会乱码。用 `run.cmd`，或先 `chcp 65001`。
 > 原理见 [day01-bootstrap.md](docs/day01-bootstrap.md)。
+
+### 命令沙箱
+
+启动本机 Docker Linux 引擎后，先准备默认镜像，再运行 CliCoding。
+
+```bash
+docker pull eclipse-temurin:21-jdk
+```
+
+交互 CLI 默认使用 `--sandbox=docker`。Windows 使用 Docker Desktop 的 Linux 引擎，Linux/macOS 使用 `/var/run/docker.sock`。Docker Engine 需支持 `bind-recursive=disabled`（25.0 起）。命令在容器内的 `/workspace` 用 `/bin/sh` 执行，挂载的是本次命令的独立工作区副本。容器禁网，本地镜像由用户提前准备，超时和取消都会尝试强制删除该次容器。
+
+命令执行前保存完整文件快照，包含未提交文件和 Git 元数据。退出码为 0 才把副本中的改动应用到原工作区，非零退出、超时和取消会保留原文件。应用前检查原工作区是否被其他编辑器修改，冲突时停止合并并保留副本。每条命令有独立快照，验收失败会丢弃该验收命令的改动。
+
+启动时持有当前项目的跨进程锁，清理精确挂载该项目或其快照副本的遗留沙箱容器。进程在命令执行期间被强制结束时，原工作区保持原状；在合并途中中断时，下次启动回滚到合并前版本。恢复时遇到后续编辑冲突会停止启动并报告快照路径。Docker 不可用或恢复失败时也会停止启动。
+
+成功命令的输出包含快照 ID。手动回滚使用 `java -jar target/clicoding.jar --rollback=<ID>`，回滚前检查当前文件是否存在后续修改。该命令无需 API Key。历史快照和失败副本保存在 `~/.clicoding/snapshots/<项目摘要>/`，位于挂载范围之外。可在操作前备份或归档该目录。
+
+首版单份工作区上限 512 MiB、50000 个条目，历史目录达到 2 GiB 后停止创建新快照。符号链接和特殊文件、同一路径的文件与目录互换会阻止执行或合并。快照与合并会增加磁盘和时间开销。基线检查与逐文件应用之间仍有短暂竞态，应用变更时应暂停编辑同一项目。显式 `--sandbox=host` 继续采用宿主机执行方式。
+
+用 `--sandbox-image=IMAGE` 选用其他已安装的 Linux 镜像，镜像需提供 `/bin/sh` 且不能声明额外的 `VOLUME`。默认镜像提供 JDK 21。需要 Maven 等依赖时，在镜像里提前准备工具和离线依赖。需要执行原生 Windows 命令时，可以显式使用 `--sandbox=host`。引擎或镜像不可用时，命令会报错。
+
+文件工具和文件验收直接访问工作区，Hook、MCP 和独立评测有各自的宿主机进程入口。
 
 ### 3. 三十秒上手
 

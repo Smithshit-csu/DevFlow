@@ -2,6 +2,7 @@ package com.clicoding.os;
 
 import com.clicoding.tool.BoundedOutputBuffer;
 import java.io.*;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.*;
@@ -22,13 +23,18 @@ public final class ProcessIO {
     /** 可选 tee 接收原始 stdout；进程展示缓冲与历史存储拥有独立额度。 */
     public static Result run(ProcessBuilder builder, String input, Duration timeout, int cap, Writer tee)
             throws IOException, InterruptedException {
+        return run(builder, input, timeout, cap, tee, ShellSupport.OUTPUT_CHARSET);
+    }
+
+    static Result run(ProcessBuilder builder, String input, Duration timeout, int cap, Writer tee, Charset charset)
+            throws IOException, InterruptedException {
         Process process = builder.start();
         long deadline = System.nanoTime() + timeout.toNanos();
         var out = new BoundedOutputBuffer(cap);
         var err = new BoundedOutputBuffer(cap);
         Set<ProcessHandle> children = new HashSet<>();
-        Thread stdout = Thread.ofVirtual().start(() -> drain(process.getInputStream(), out, tee));
-        Thread stderr = Thread.ofVirtual().start(() -> drain(process.getErrorStream(), err, null));
+        Thread stdout = Thread.ofVirtual().start(() -> drain(process.getInputStream(), out, tee, charset));
+        Thread stderr = Thread.ofVirtual().start(() -> drain(process.getErrorStream(), err, null, charset));
         Thread stdin = Thread.ofVirtual().start(() -> {
             try (var writer = new OutputStreamWriter(process.getOutputStream(), StandardCharsets.UTF_8)) {
                 if (input != null) writer.write(input);
@@ -66,8 +72,8 @@ public final class ProcessIO {
         }
     }
 
-    private static void drain(InputStream stream, BoundedOutputBuffer buffer, Writer tee) {
-        try (var reader = new InputStreamReader(stream, ShellSupport.OUTPUT_CHARSET)) {
+    private static void drain(InputStream stream, BoundedOutputBuffer buffer, Writer tee, Charset charset) {
+        try (var reader = new InputStreamReader(stream, charset)) {
             char[] chunk = new char[4096];
             int count;
             while ((count = reader.read(chunk)) >= 0) {

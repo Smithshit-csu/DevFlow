@@ -1,8 +1,8 @@
 package com.clicoding.tool.impl;
 
+import com.clicoding.os.CommandExecutor;
 import com.clicoding.tool.JsonArgs;
 import com.clicoding.tool.JsonSchema;
-import com.clicoding.os.ShellSupport;
 import com.clicoding.tool.Tool;
 import com.clicoding.tool.ToolResult;
 import com.clicoding.tool.Workspace;
@@ -15,9 +15,8 @@ import java.util.Map;
 /**
  * bash —— 在系统 shell 中执行命令。
  *
- * <p><b>这是整个工具集里能力最强、也最危险的一个。</b>
- * 前面几个工具至少还在"文件"这个范围内，而这个工具没有边界 ——
- * 它能装软件、能删目录、能发网络请求、能读到用户的所有文件。
+ * <p>命令可以产生文件写入等副作用，因此始终通过写工具的审批规则。
+ * Docker 后端禁网并只共享工作区，宿主机后端使用当前用户的文件与网络权限。
  *
  * <p>所以它的设计重点不是"怎么执行"，而是<b>怎么让执行可控</b>：
  * <ul>
@@ -43,7 +42,7 @@ import java.util.Map;
  * 而我们此刻正卡在 {@code waitFor()} 上等它结束 ——
  * <b>双方都在等对方，谁也不会动。</b>
  *
- * <p>本类用两个措施解决：
+ * <p>执行后端用两个措施解决：
  * <ol>
  *   <li>{@code redirectErrorStream(true)} —— 把 stderr 合并进 stdout，
  *       <b>把"要读两个流"变成"只读一个流"</b>，从源头消除一类死锁</li>
@@ -86,13 +85,16 @@ public final class BashTool implements Tool {
      */
     private static final int MAX_OUTPUT_CHARS = ToolResult.MAX_OUTPUT_CHARS;
 
-    /** 强杀之后给进程收尾的时间 */
-    private static final int KILL_GRACE_SECONDS = ShellSupport.KILL_GRACE_SECONDS;
-
     private final Workspace workspace;
+    private final CommandExecutor commands;
 
     public BashTool(Workspace workspace) {
+        this(workspace, CommandExecutor.HOST);
+    }
+
+    public BashTool(Workspace workspace, CommandExecutor commands) {
         this.workspace = workspace;
+        this.commands = commands;
     }
 
     @Override
@@ -121,7 +123,7 @@ public final class BashTool implements Tool {
                 - 默认超时 60 秒，可用 timeout_seconds 调整（最大 600）。
                 - 输出超过 %d 字符会被截断；需要看完整输出时请先用命令自身过滤。
                 - 命令的初始工作目录就是项目根目录。"""
-                .formatted(ENVIRONMENT_HINT, ToolResult.MAX_OUTPUT_CHARS);
+                .formatted(commands.environment(), ToolResult.MAX_OUTPUT_CHARS);
     }
 
     @Override
@@ -166,7 +168,8 @@ public final class BashTool implements Tool {
             return "执行命令（命令内容为空）";
         }
 
-        StringBuilder sb = new StringBuilder("执行命令：\n  ").append(command);
+        StringBuilder sb = new StringBuilder("执行命令：\n  ").append(command)
+                .append("\n\n执行环境：").append(commands.environment());
 
         String risk = assessRisk(command);
         if (risk != null) {
@@ -245,41 +248,22 @@ public final class BashTool implements Tool {
         int timeoutSeconds = JsonArgs.intClamped(
                 arguments, "timeout_seconds", DEFAULT_TIMEOUT_SECONDS, 1, MAX_TIMEOUT_SECONDS);
 
-        ProcessBuilder builder = new ProcessBuilder(ShellSupport.shellCommand(command));
-        // 工作目录固定为项目根目录，让相对路径有确定的含义
-        builder.directory(workspace.root().toFile());
-        // 【关键】合并 stderr 到 stdout —— 把"读两个流"变成"读一个流"，
-        // 从源头消除"只读了一个流导致另一个写满阻塞"这类死锁
-        builder.redirectErrorStream(true);
-        // 【P1 修复】把子进程的 stdin 接到空设备。
-        //
-        // 不接的话，子进程拿到的是父进程给的管道，而父进程既不写也不关 ——
-        // 于是任何读 stdin 的命令会一直阻塞到超时。实测：
-        //   findstr zzzz（无文件参数 → 读 stdin），timeout=3s → 实际耗时 5018ms
-        // 即 3 秒超时 + 2 秒强杀收尾，而不是立刻因 EOF 结束。
-        //
-        // 受影响的是 sort / more / findstr / 不带文件参数的过滤类命令 ——
-        // 它们并不是"交互式命令"，只是缺了个 EOF，本可以立即返回。
-        //
-        // 不用 INHERIT：JLine 处于 raw 模式时，把终端 stdin 交给子进程会互相打架
-        builder.redirectInput(ProcessBuilder.Redirect.from(ShellSupport.nullDevice()));
-        ShellSupport.sanitizeEnvironment(builder.environment());
-
         com.clicoding.artifact.ArtifactStore.Capture capture = com.clicoding.artifact.Artifacts.stream();
         try {
-            var result = com.clicoding.os.ProcessIO.run(builder, null,
-                    java.time.Duration.ofSeconds(timeoutSeconds), MAX_OUTPUT_CHARS - 2048, capture);
+            var result = commands.run(workspace.root(), command, java.time.Duration.ofSeconds(timeoutSeconds),
+                    MAX_OUTPUT_CHARS - 2048, true, capture);
             String reference = capture == null ? (com.clicoding.artifact.Artifacts.store() == null ? ""
                     : "[历史输出未存储：额度已满或存储不可用]\n") : capture.finish(!result.timedOut());
             String formatted = (reference == null ? "[历史输出保存失败]\n" : reference)
                     + formatResult(command, result.exitCode(), result.stdout(), result.truncated(), workspace);
             if (result.timedOut()) return ToolResult.error("命令执行超时（超过 " + timeoutSeconds
-                    + " 秒，或输出管道未结束），已被终止。\n提示：请检查交互式输入或后台进程，改用非交互命令。"
+                    + " 秒，或输出管道未结束）。\n提示：请检查交互式输入或后台进程，改用非交互命令。"
+                    + (result.stderr().isBlank() ? "" : "\n" + result.stderr())
                     + "\n超时前已产生的输出（可能不完整）：\n" + formatted);
             // 沿用工具契约：成功启动并收集结果；命令是否成功由正文中的退出码表达。
             return ToolResult.ok(formatted);
         } catch (IOException e) {
-            return ToolResult.error("无法启动命令：" + e.getMessage());
+            return ToolResult.error("命令执行失败：" + e.getMessage());
         } finally {
             if (capture != null) capture.close();
         }
@@ -330,48 +314,6 @@ public final class BashTool implements Tool {
             sb.append(output.stripTrailing());
         }
         return sb.toString();
-    }
-
-    // ------------------------------------------------------------------
-    // 平台适配与环境
-    //
-    // 命令怎么交给 shell、输出按什么编码解码、超时后怎么杀掉整棵进程树、
-    // 哪些环境变量不能传给子进程 —— 这些"脏活"已经沉淀到 ShellSupport
-    // （Day 14，Hook 系统也要用同一套）。这里只留 bash 工具自己的策略。
-    // ------------------------------------------------------------------
-
-    /**
-     * 当前环境的说明，会拼进工具描述里。
-     *
-     * <p><b>为什么要写这个？</b> 实测中模型第一次尝试用了
-     * {@code find src -name "*.java" | wc -l} —— 这是 Unix 命令，
-     * 在 Windows 上直接失败，白白浪费一整轮。
-     *
-     * <p>模型并不知道自己在什么系统上跑，除非我们告诉它。
-     * <b>把这行信息写进描述，是成本最低、收益最直接的一处优化。</b>
-     */
-    private static final String ENVIRONMENT_HINT = buildEnvironmentHint();
-
-    private static String buildEnvironmentHint() {
-        String os = System.getProperty("os.name", "未知系统");
-        if (ShellSupport.isWindows()) {
-            // 【实测教训】最初的版本只写"不要用 ls/cat/grep/find，它们不可用"。
-            // 实测结果：模型先试 cmd 命令、失败后又自己找到了 Git for Windows 的
-            // Unix 工具（全路径调用），跑了 8 轮才完成一个统计任务。
-            //
-            // 问题出在"否定式描述"上 —— 我禁止了它用某类工具，但没有告诉它
-            // "这类工具其实存在，只是需要换个调用方式"。模型只能自己摸索。
-            //
-            // 改成"给出可用命令 + 说明替代路径"之后，信息更完整：
-            // 描述长了几十个 token，但可能省下好几轮探索（每轮几千 token）
-            return os + "，shell 是 cmd.exe。\n"
-                    + "  常用命令：dir /s /b（递归列出文件）、type（查看文件内容）、"
-                    + "findstr /s（递归搜索内容）、where（查找程序位置）、tasklist。\n"
-                    + "  注意：ls / cat / grep / find / wc 这些 Unix 命令不在 PATH 中。"
-                    + "若确实需要它们，本机很可能装有 Git for Windows —— "
-                    + "用 `where git` 定位安装目录，其 usr\\bin 下有这些工具，可用全路径调用。";
-        }
-        return os + "，shell 是 /bin/sh，支持 ls / cat / grep / find 等标准命令。";
     }
 
     // ------------------------------------------------------------------
